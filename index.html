@@ -40,4 +40,371 @@ svg{display:block}
 <div class="wrap">
   <header class="top">
     <h1>Habits<small id="sub">Loading…</small></h1>
-    <button class="ib" id="setBtn" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0"/><circle cx="13" cy="5" r="2"/>
+    <button class="ib" id="setBtn" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h10M17 15h0"/><circle cx="13" cy="5" r="2"/><circle cx="7" cy="10" r="2"/><circle cx="15" cy="15" r="2"/></svg></button>
+    <button class="ib pri" id="addBtn" aria-label="Add habit"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  </header>
+  <div class="ruler">
+    <div class="nav">
+      <button class="ib" id="prev" aria-label="Previous week"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span id="range"></span>
+      <button class="ib" id="next" aria-label="Next week"><svg width="14" height="14" viewBox="0 0 14 14"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="days" id="days"></div>
+  </div>
+
+<style>
+.list{display:grid;gap:7px}
+.h{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px 10px}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:7px;min-height:24px}
+.nm{flex:1;text-align:left;font-weight:600;font-size:16px;line-height:1.2;overflow:hidden}
+.nm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg{font-size:13px;color:var(--mute);white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.sk{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sk.z{color:var(--mute);font-weight:500}
+.sk svg{color:var(--part)}.sk.z svg{color:var(--line)}
+.c{height:40px;border-radius:10px;display:grid;place-items:center;border:1.5px dashed var(--line);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;transition:transform .12s}
+.c:active{transform:scale(.92)}
+.c.t{border-style:solid;border-color:var(--mute)}
+.c.ok,.c.no,.c.part{border:0;color:#fff}
+.c.ok{background:var(--ok)}.c.no{background:var(--no)}.c.part{background:var(--part)}
+.c.fut{opacity:.25;pointer-events:none}
+.empty{text-align:center;padding:40px 16px;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.empty p{margin:0 0 14px}
+.btn{height:44px;padding:0 18px;border-radius:12px;font-weight:600;background:var(--acc);color:var(--accInk)}
+.btn.gh{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.dg{background:transparent;color:var(--no);border:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.foot{text-align:center;font-size:13px;color:var(--mute);margin-top:6px}
+</style>
+  <main class="list" id="list"></main>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--part)"></i>Partial</span><span><i style="background:var(--no)"></i>Missed</span><span><i style="border:1.5px dashed var(--mute)"></i>Not logged</span></div>
+  <p class="foot" id="foot">Tap a square to log. Tap a habit name to edit.</p>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:9;align-items:flex-end;justify-content:center}
+.scrim.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}}
+.sheet h2{font-size:19px;margin:0 0 2px;line-height:1.2}
+.sheet .sm{font-size:13px;color:var(--mute);margin:0 0 12px}
+.f{display:block;margin-bottom:10px}
+.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.in{width:100%;height:44px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;padding:0 12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{height:36px;border-radius:8px;font-size:15px;font-weight:500;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center}
+.step .in{height:56px;font-size:28px;font-weight:700;text-align:center}
+.step button{height:56px;border-radius:12px;border:1px solid var(--line);font-size:26px;font-weight:500}
+.quick{display:flex;gap:8px;margin-top:10px}.quick .btn{flex:1;height:40px;font-size:15px}
+.grp{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.grp h3{font-size:16px;margin:0 0 2px}.grp p{font-size:13px;color:var(--mute);margin:0 0 10px}
+.grp .btn{width:100%}.grp .btn+.btn{margin-top:8px}
+.msg{font-size:14px;margin-top:8px;min-height:1px}.msg.err{color:var(--no)}.msg.okm{color:var(--ok)}
+.pv{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+textarea.in{height:90px;padding:10px 12px;font:13px/1.4 ui-monospace,Menlo,monospace;resize:vertical}
+.fi{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='habit-tracker-v1';
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>{const d=new Date();d.setHours(12,0,0,0);return d};
+const WD=['S','M','T','W','T','F','S'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD=d=>MO[d.getMonth()]+' '+d.getDate();
+const longD=d=>['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+', '+fmtD(d);
+
+let S={habits:[],log:{},updated:0};
+let wk=0, ref=null, synced=false;
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&Array.isArray(j.habits))S=j}catch(e){}
+
+/* ---------- status + streak ---------- */
+const val=(h,k)=>S.log[k]?.[h.id];
+function st(h,v){
+  if(v===undefined||v===null||v==='')return 'none';
+  if(h.type==='bool')return v===1?'ok':'no';
+  const t=+h.target||0;
+  if(h.dir==='lte')return v<=t?'ok':'no';
+  return v>=t?'ok':(v>0?'part':'no');
+}
+function streak(h){
+  let d=today(),n=0;
+  if(st(h,val(h,dk(d)))!=='ok')d=addD(d,-1);
+  while(n<3650&&st(h,val(h,dk(d)))==='ok'){n++;d=addD(d,-1)}
+  return n;
+}
+const fmtN=v=>{const n=+v;return Math.abs(n)>=1000?(n/1000).toFixed(n%1000?1:0)+'k':String(Math.round(n*100)/100)};
+const tag=h=>h.type==='bool'?'':(h.dir==='lte'?'≤ ':'≥ ')+fmtN(h.target)+(h.unit?' '+h.unit:'');
+
+/* ---------- render ---------- */
+const ICK='<svg width="18" height="18" viewBox="0 0 18 18"><path d="m4 9.5 3.2 3L14 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const IX='<svg width="16" height="16" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const IFL='<svg width="14" height="14" viewBox="0 0 14 14"><path fill="currentColor" d="M7 1c.4 2.2 3.8 3.6 3.8 7A3.8 3.8 0 0 1 7 13a3.8 3.8 0 0 1-3.8-4c0-1.6.8-2.6 1.6-3.3.1 1.2.6 2 1.4 2.3C5.9 5.7 6.2 3 7 1Z"/></svg>';
+
+function week(){const end=addD(today(),-7*wk);return Array.from({length:7},(_,i)=>addD(end,i-6))}
+function render(){
+  const days=week(),tk=dk(today());
+  $('#range').innerHTML=wk===0?'<b>This week</b>':'<b>'+fmtD(days[0])+' – '+fmtD(days[6])+'</b>';
+  $('#next').disabled=wk===0;
+  $('#days').innerHTML=days.map(d=>`<div class="${dk(d)===tk?'t':''}">${WD[d.getDay()]}<b>${d.getDate()}</b></div>`).join('');
+  const hs=S.habits;
+  const doneToday=hs.filter(h=>st(h,val(h,tk))==='ok').length;
+  $('#sub').textContent=hs.length?`${longD(today())} · ${doneToday}/${hs.length} done`:longD(today());
+  if(!hs.length){
+    $('#list').innerHTML='<div class="empty"><p>No habits yet. Add one to start tracking.</p><button class="btn" data-a="add">Add a habit</button></div>';
+    return;
+  }
+  $('#list').innerHTML=hs.map(h=>{
+    const s=streak(h);
+    const cells=days.map(d=>{
+      const k=dk(d),v=val(h,k),c=st(h,v);
+      let inner='';
+      if(h.type==='bool')inner=c==='ok'?ICK:c==='no'?IX:'';
+      else if(c!=='none')inner=esc(fmtN(v));
+      const lab=`${esc(h.name)}, ${longD(d)}: ${c==='none'?'not logged':c}`;
+      return `<button class="c ${c}${k===tk?' t':''}" data-h="${esc(h.id)}" data-k="${k}" aria-label="${lab}">${inner}</button>`;
+    }).join('');
+    return `<section class="h"><div class="hd">
+      <button class="nm" data-e="${esc(h.id)}"><span>${esc(h.name)}</span>${h.desc?`<em>${esc(h.desc)}</em>`:''}</button>
+      ${tag(h)?`<span class="tg">${esc(tag(h))}</span>`:''}
+      <span class="sk${s?'':' z'}" title="Current streak">${IFL}${s}</span>
+    </div><div class="cells">${cells}</div></section>`;
+  }).join('');
+}
+
+/* ---------- save (device + account) ---------- */
+let saving=false,dirty=false;
+async function push(){
+  if(!ref)return;
+  if(saving){dirty=true;return}
+  saving=true;
+  try{await ref.set(JSON.parse(JSON.stringify(S)));synced=true}catch(e){synced=false}
+  saving=false;foot();
+  if(dirty){dirty=false;push()}
+}
+let pt;
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  render();clearTimeout(pt);pt=setTimeout(push,600);
+}
+function foot(){$('#foot').textContent=(ref&&synced?'Synced to your Claude account. ':ref?'Saving… ':'Saved on this device. ')+'Tap a square to log.'}
+
+/* ---------- sheets ---------- */
+const scrim=$('#scrim'),sheet=$('#sheet');
+function open(html){sheet.innerHTML=html;scrim.classList.add('on')}
+function close(){scrim.classList.remove('on');sheet.innerHTML=''}
+scrim.addEventListener('click',e=>{if(e.target===scrim)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function editHabit(h){
+  const n=!h;h=h||{id:'h'+Date.now().toString(36),name:'',desc:'',type:'bool',target:8,unit:'',dir:'gte'};
+  let type=h.type,dir=h.dir||'gte';
+  open(`<h2>${n?'New habit':'Edit habit'}</h2><p class="sm">${n?'What do you want to track each day?':'Changes apply to every day already logged.'}</p>
+    <form id="hf">
+    <label class="f"><span>Name</span><input class="in" id="fn" maxlength="40" required value="${esc(h.name)}" placeholder="e.g. Drink water"></label>
+    <label class="f"><span>Description (optional)</span><input class="in" id="fd" maxlength="80" value="${esc(h.desc)}" placeholder="e.g. Before noon"></label>
+    <div class="f"><span>Type</span><div class="seg" id="ft"><button type="button" data-v="bool">Yes / No</button><button type="button" data-v="num">Number goal</button></div></div>
+    <div id="numf"><div class="f"><span>Success when value is</span><div class="seg" id="fdir"><button type="button" data-v="gte">At least</button><button type="button" data-v="lte">At most</button></div></div>
+    <div class="row"><label class="f"><span>Target</span><input class="in" id="fg" type="number" inputmode="decimal" step="any" min="0" value="${esc(h.target)}"></label>
+    <label class="f" style="grid-column:span 2"><span>Unit (optional)</span><input class="in" id="fu" maxlength="12" value="${esc(h.unit)}" placeholder="cups, min, pages"></label></div></div>
+    <div class="acts">${n?'':'<button type="button" class="btn dg" id="del">Delete</button>'}<button type="button" class="btn gh" id="cx">Cancel</button><button class="btn">Save</button></div>
+    ${n?'':'<div class="acts"><button type="button" class="btn gh" id="up">Move up</button><button type="button" class="btn gh" id="dn">Move down</button></div>'}
+    </form>`);
+  const sync=()=>{
+    sheet.querySelectorAll('#ft button').forEach(b=>b.classList.toggle('on',b.dataset.v===type));
+    sheet.querySelectorAll('#fdir button').forEach(b=>b.classList.toggle('on',b.dataset.v===dir));
+    $('#numf').style.display=type==='num'?'':'none';
+  };sync();
+  $('#ft').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){type=v;sync()}};
+  $('#fdir').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){dir=v;sync()}};
+  $('#cx').onclick=close;
+  const mv=d=>{const i=S.habits.findIndex(x=>x.id===h.id),j=i+d;if(i<0||j<0||j>=S.habits.length)return;[S.habits[i],S.habits[j]]=[S.habits[j],S.habits[i]];save()};
+  if(!n){
+    $('#up').onclick=()=>mv(-1);$('#dn').onclick=()=>mv(1);
+    let armed=false;$('#del').onclick=e=>{
+      if(!armed){armed=true;e.currentTarget.textContent='Tap to confirm';return}
+      S.habits=S.habits.filter(x=>x.id!==h.id);
+      for(const k in S.log){delete S.log[k][h.id];if(!Object.keys(S.log[k]).length)delete S.log[k]}
+      save();close();
+    };
+  }
+  $('#hf').onsubmit=e=>{
+    e.preventDefault();
+    const name=$('#fn').value.trim();if(!name){$('#fn').focus();return}
+    const nh={id:h.id,name,desc:$('#fd').value.trim(),type,dir,target:Math.max(0,+$('#fg').value||0),unit:$('#fu').value.trim()};
+    if(!n&&type!==h.type){
+      for(const k in S.log){delete S.log[k][h.id];if(!Object.keys(S.log[k]).length)delete S.log[k]}
+    }
+    const i=S.habits.findIndex(x=>x.id===h.id);
+    if(i<0)S.habits.push(nh);else S.habits[i]=nh;
+    save();close();
+  };
+  if(n)setTimeout(()=>$('#fn')?.focus(),50);
+}
+
+function setV(h,k,v){
+  if(v===undefined){if(S.log[k]){delete S.log[k][h.id];if(!Object.keys(S.log[k]).length)delete S.log[k]}}
+  else (S.log[k]=S.log[k]||{})[h.id]=v;
+  save();
+}
+function numEntry(h,k){
+  const d=new Date(k+'T12:00:00'),cur=val(h,k);
+  const step=(+h.target||0)>=200?10:(+h.target||0)>=50?5:1;
+  open(`<h2>${esc(h.name)}</h2><p class="sm">${longD(d)} · goal ${esc(tag(h))}</p>
+    <form id="nf"><div class="step"><button type="button" id="mi" aria-label="Decrease">−</button>
+    <input class="in" id="nv" type="number" inputmode="decimal" step="any" min="0" value="${cur??''}" placeholder="0">
+    <button type="button" id="pl" aria-label="Increase">+</button></div>
+    <div class="quick"><button type="button" class="btn gh" id="hit">Hit goal (${esc(fmtN(h.target))})</button><button type="button" class="btn gh" id="zero">Didn't do it</button></div>
+    <div class="acts">${cur!==undefined?'<button type="button" class="btn dg" id="clr">Clear</button>':''}<button type="button" class="btn gh" id="cx">Cancel</button><button class="btn">Save</button></div></form>`);
+  const inp=$('#nv'),bump=n=>{inp.value=Math.max(0,Math.round(((+inp.value||0)+n)*100)/100)};
+  $('#mi').onclick=()=>bump(-step);$('#pl').onclick=()=>bump(step);
+  $('#hit').onclick=()=>{setV(h,k,+h.target||0);close()};
+  $('#zero').onclick=()=>{setV(h,k,0);close()};
+  $('#cx').onclick=close;
+  if($('#clr'))$('#clr').onclick=()=>{setV(h,k,undefined);close()};
+  $('#nf').onsubmit=e=>{e.preventDefault();const s=inp.value.trim();setV(h,k,s===''?undefined:Math.max(0,+s));close()};
+}
+
+/* ---------- settings: export / import ---------- */
+const DK=/^\d{4}-\d{2}-\d{2}$/;
+function exportObj(){return{app:'daily-habits',version:1,exported:new Date().toString(),habits:S.habits,log:S.log}}
+function parseImport(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){throw new Error('That file isn’t valid JSON.')}
+  if(!j||typeof j!=='object'||!Array.isArray(j.habits))throw new Error('No habits list found in this file.');
+  const seen=new Set(),habits=[],ids=new Map();
+  for(const h of j.habits){
+    if(!h||typeof h!=='object')continue;
+    const name=String(h.name??'').trim().slice(0,40);if(!name)continue;
+    let id=String(h.id??'').replace(/[^\w-]/g,'').slice(0,40)||('h'+Math.random().toString(36).slice(2,9));
+    while(seen.has(id))id+='x';seen.add(id);
+    const type=h.type==='num'?'num':'bool';
+    if(h.id!=null&&!ids.has(String(h.id)))ids.set(String(h.id),{id,type});
+    habits.push({id,name,desc:String(h.desc??'').trim().slice(0,80),type,dir:h.dir==='lte'?'lte':'gte',target:Math.max(0,+h.target||0),unit:String(h.unit??'').trim().slice(0,12)});
+  }
+  if(!habits.length)throw new Error('This file has no habits in it.');
+  const log={};let n=0;
+  if(j.log&&typeof j.log==='object')for(const k of Object.keys(j.log)){
+    if(!DK.test(k)||!j.log[k]||typeof j.log[k]!=='object')continue;
+    for(const [hid,v] of Object.entries(j.log[k])){
+      const h=ids.get(hid);if(!h)continue;
+      let x=+v;if(!Number.isFinite(x))continue;
+      if(h.type==='bool')x=x?1:0;else x=Math.max(0,x);
+      (log[k]=log[k]||{})[h.id]=x;n++;
+    }
+  }
+  const days=Object.keys(log).sort();
+  return{data:{habits,log},n,days};
+}
+function settings(){
+  const days=Object.keys(S.log).sort();
+  open(`<h2>Settings</h2><p class="sm">${S.habits.length} habit${S.habits.length===1?'':'s'} · ${days.length} day${days.length===1?'':'s'} logged${days.length?' since '+fmtD(new Date(days[0]+'T12:00:00')):''}</p>
+    <div class="grp"><h3>Export data</h3><p>Save a backup of all habits and history as a JSON file.</p>
+      <button class="btn" id="exp">Export JSON file</button><button class="btn gh" id="cpy">Copy JSON</button><div class="msg" id="em"></div></div>
+    <div class="grp"><h3>Import data</h3><p>Choose a JSON backup. It replaces <b>all</b> current habits and history.</p>
+      <input type="file" id="fil" class="fi" accept=".json,application/json,text/plain">
+      <button class="btn gh" id="pick">Choose JSON file…</button>
+      <details style="margin-top:8px"><summary style="font-size:14px;color:var(--mute);cursor:pointer">Or paste JSON</summary>
+      <textarea class="in" id="pst" placeholder='{"habits":[…],"log":{…}}' style="margin-top:8px"></textarea>
+      <button class="btn gh" id="chk" style="margin-top:8px">Check pasted JSON</button></details>
+      <div id="pvw"></div><div class="msg" id="im"></div></div>
+    <div class="acts" style="margin-top:4px"><button class="btn gh" id="cx">Done</button></div>`);
+  $('#cx').onclick=close;
+  const em=$('#em'),im=$('#im'),say=(el,t,c)=>{el.textContent=t;el.className='msg '+(c||'')};
+  const json=()=>JSON.stringify(exportObj(),null,2);
+  const fname='habits-backup-'+dk(today())+'.json';
+  $('#exp').onclick=async()=>{
+    try{
+      if(!window.claude?.use){
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json()],{type:'application/json'}));a.download=fname;
+        document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+        say(em,'Exported '+fname,'okm');return;
+      }
+      const dl=await window.claude.use('downloads');
+      if(!dl)throw{code:'unavailable'};
+      await dl.save({filename:fname,data:json()});
+      say(em,'Exported '+fname,'okm');
+    }catch(e){
+      const c=e?.code;
+      say(em,c==='declined'?'Export cancelled.':c==='rate_limited'?'A save prompt is already open — try again in a moment.':c==='host_unavailable'?'This app can’t save files. Use Copy JSON, or open the page in a browser.':'File export isn’t available here. Use Copy JSON instead.',c==='declined'?'':'err');
+    }
+  };
+  $('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(json());say(em,'JSON copied to clipboard.','okm')}catch(e){say(em,'Couldn’t copy here.','err')}};
+  let pending=null;
+  const preview=txt=>{
+    $('#pvw').innerHTML='';say(im,'');pending=null;
+    try{
+      const r=parseImport(txt);pending=r.data;
+      const span=r.days.length?` from ${fmtD(new Date(r.days[0]+'T12:00:00'))} to ${fmtD(new Date(r.days.at(-1)+'T12:00:00'))}`:'';
+      $('#pvw').innerHTML=`<div class="pv"><b>${r.data.habits.length} habit${r.data.habits.length===1?'':'s'}</b>, ${r.n} entr${r.n===1?'y':'ies'} across ${r.days.length} day${r.days.length===1?'':'s'}${span}.<div style="color:var(--mute);margin-top:2px">${r.data.habits.map(h=>esc(h.name)).join(' · ')}</div></div><button class="btn dg" id="rep" style="width:100%">Replace all data</button>`;
+      let armed=false;
+      $('#rep').onclick=e=>{
+        if(!armed){armed=true;e.currentTarget.textContent='Tap again to replace everything';e.currentTarget.style.background='var(--no)';e.currentTarget.style.color='#fff';return}
+        S={habits:pending.habits,log:pending.log,updated:0};wk=0;save();
+        $('#pvw').innerHTML='';say(im,'Imported. Your data has been replaced.','okm');
+        $('#fil').value='';
+      };
+    }catch(err){say(im,err.message||'Couldn’t read that file.','err')}
+  };
+  $('#pick').onclick=()=>$('#fil').click();
+  $('#fil').onchange=e=>{
+    const f=e.target.files?.[0];if(!f)return;
+    if(f.size>5e6){say(im,'That file is too large to be a habits backup.','err');return}
+    f.text().then(preview,()=>say(im,'Couldn’t read that file.','err'));
+  };
+  $('#chk').onclick=()=>preview($('#pst').value);
+}
+
+/* ---------- events ---------- */
+$('#setBtn').onclick=settings;
+$('#addBtn').onclick=()=>editHabit(null);
+$('#prev').onclick=()=>{wk++;render()};
+$('#next').onclick=()=>{if(wk>0){wk--;render()}};
+$('#list').addEventListener('click',e=>{
+  if(e.target.closest('[data-a=add]'))return editHabit(null);
+  const en=e.target.closest('[data-e]');if(en)return editHabit(S.habits.find(x=>x.id===en.dataset.e));
+  const c=e.target.closest('.c');if(!c)return;
+  const h=S.habits.find(x=>x.id===c.dataset.h),k=c.dataset.k;if(!h)return;
+  if(h.type==='num')return numEntry(h,k);
+  const v=val(h,k);setV(h,k,v===undefined?1:v===1?0:undefined);
+});
+let sx=null;document.addEventListener('touchstart',e=>{if(!scrim.classList.contains('on'))sx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70){if(dx>0){wk++;render()}else if(wk>0){wk--;render()}}},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+
+render();foot();
+
+/* ---------- account sync (only when hosted on Claude) ---------- */
+(async()=>{
+  try{
+    const [db,user]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user')]);
+    if(!db||!user)return;
+    const uid=await user.id();if(!uid)return;
+    const r=db.collection('data/users/'+uid).doc('habits');
+    const snap=await r.get();
+    ref=r;
+    const d=snap.exists?snap.data():null;
+    if(d&&Array.isArray(d.habits)&&(d.updated||0)>=(S.updated||0)){
+      S=JSON.parse(JSON.stringify(d));
+      try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+      synced=true;render();
+    }else if(S.habits.length){push()}
+    else synced=true;
+    foot();
+  }catch(e){ref=null;foot()}
+})();
+}
+</script>
+</body>
+</html>
